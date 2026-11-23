@@ -22,6 +22,7 @@ internal static class ModelJsonDocument
         if (root["workspace"] is not JsonObject workspace)
             throw new InvalidOperationException("The JSON must contain a workspace object.");
         root["meta"] ??= new JsonObject();
+        NormalizeNumericIds(root, new Dictionary<string, string>());
         NormalizeObjectIds(workspace);
         var ids = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var kind in Kinds)
@@ -113,6 +114,35 @@ internal static class ModelJsonDocument
         return root;
     }
     internal static bool NumericId(string id) => id.Length > 0 && id.All(c => c >= '0' && c <= '9');
+
+    internal static void NormalizeNumericIds(JsonObject root, Dictionary<string, string> remap)
+    {
+        var reserved = ReservedIds(root);
+        reserved.UnionWith(remap.Values);
+        foreach (var id in ReservedIds(root).Where(id => !NumericId(id)))
+            if (!remap.ContainsKey(id)) remap[id] = AllocateId(reserved);
+        void Visit(JsonNode? node, string field = "")
+        {
+            if (node is JsonObject obj)
+                foreach (var property in obj.ToArray())
+                {
+                    var reference = property.Key.Equals("id", StringComparison.OrdinalIgnoreCase) ||
+                        property.Key.EndsWith("Id", StringComparison.OrdinalIgnoreCase) ||
+                        property.Key.EndsWith("Ref", StringComparison.OrdinalIgnoreCase) ||
+                        property.Key is "parent" or "child";
+                    if (reference && property.Value is JsonValue value && remap.TryGetValue(value.ToString(), out var replacement))
+                        obj[property.Key] = replacement;
+                    else Visit(property.Value, property.Key);
+                }
+            else if (node is JsonArray array)
+                for (var i = 0; i < array.Count; i++)
+                    if ((field.EndsWith("Ids", StringComparison.OrdinalIgnoreCase) || field.EndsWith("Ref", StringComparison.OrdinalIgnoreCase)) &&
+                        array[i] is JsonValue value && remap.TryGetValue(value.ToString(), out var replacement))
+                        array[i] = replacement;
+                    else Visit(array[i], field);
+        }
+        Visit(root);
+    }
 
     private static void FlattenChildren(JsonObject obj)
     {

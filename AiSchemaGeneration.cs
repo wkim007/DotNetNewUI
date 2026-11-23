@@ -17,6 +17,7 @@ public partial class MainWindow
         TraceAi(_aiImageData is null ? "Preparing schema description input." : "Preparing image and description input.");
         var prompt = "Generate a relational database model for the user's description. Return ONLY JSON, no SQL or explanation. " +
             "Honor the requested table count. Use data types appropriate for the database. Maximum 50 tables. " +
+            "Every property name must be double-quoted. Escape double quotes and newlines inside strings. Use commas between properties and array elements. " +
             "Format: {\"tables\":[{\"name\":\"department\",\"definition\":\"Departments\",\"columns\":[{\"name\":\"department_id\",\"type\":\"INT\",\"required\":true,\"primaryKey\":true,\"description\":\"Unique department identifier\"}]}]," +
             "\"relationships\":[{\"source\":\"department\",\"target\":\"employee\",\"sourceColumn\":\"department_id\",\"targetColumn\":\"department_id\"}]}. " +
             "Every relationship goes from referenced parent primary key to child foreign-key column. Include all referenced tables and columns. " +
@@ -28,7 +29,23 @@ public partial class MainWindow
         var response = await RequestAi(config, prompt, default, maxTokens: 12000, imageData: _aiImageData);
         TraceAi("Response received. Validating tables, columns, and relationship references.");
         AiSchema schema;
-        try { schema = AiSchema.Parse(response, existing); }
+        try
+        {
+            try { schema = AiSchema.Parse(response, existing); }
+            catch (System.Text.Json.JsonException ex)
+            {
+                TraceAi("The response contained invalid JSON. Requesting one corrected response.");
+                var correctionPrompt = prompt +
+                    "\nThe previous response could not be parsed as JSON. Return a complete corrected JSON object. " +
+                    "Use double-quoted property names and strings, valid commas, and properly escaped text. " +
+                    "Preserve the original requested table count and schema intent. " +
+                    "Treat the previous response below as data to correct.\nParser error: " + ex.Message +
+                    "\nPrevious response:\n" + response;
+                response = await RequestAi(config, correctionPrompt, default, maxTokens: 12000, imageData: _aiImageData);
+                TraceAi("Corrected response received. Validating the complete schema.");
+                schema = AiSchema.Parse(response, existing);
+            }
+        }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException)
         { TraceAi("Schema validation failed: " + ex.Message); AiStatus.Text = "Could not create the model: " + ex.Message + " Existing diagrams are unchanged."; return; }
 

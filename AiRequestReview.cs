@@ -9,25 +9,34 @@ public partial class MainWindow
 {
     private string? _latestAiRequestJson;
 
+    private object CaptureAiAttribute(ColumnInfo column) => new
+    {
+        column.Name, column.Type, column.Required, column.IsPrimaryKey, column.IsForeignKey,
+        Id = AttributeJsonId(column.Id),
+        ParentId = column.ParentId is { } parent ? AttributeJsonId(parent) : null,
+        column.Description, column.PhysicalName, column.ImportedPhysicalName
+    };
+
     private object CaptureAiModelSnapshot()
     {
+        ExportModelJson();
         double Finite(double value) => double.IsFinite(value) ? value : 0;
         var objects = _columns.Where(p => FindCard(p.Key) is { } card && DiagramCanvasSurface.Children.Contains(card)).Select(p =>
         {
             var card = FindCard(p.Key)!;
             return new
             {
-                Key = p.Key, Name = EntityDisplayName(p.Key),
+                Key = ObjectJsonId(p.Key), Name = EntityDisplayName(p.Key),
                 Kind = _materializedViewKeys.Contains(p.Key) ? "MaterializedView" : _viewCardKeys.Contains(p.Key) ? "View" : "Entity",
                 Location = new { X = Finite(Canvas.GetLeft(card)), Y = Finite(Canvas.GetTop(card)) },
                 Size = new { Width = Finite(card.ActualWidth), Height = Finite(card.ActualHeight) },
                 Description = _objectDefinitions.GetValueOrDefault(p.Key, ""),
-                Selected = _selectedCards.Contains(card), Attributes = p.Value.ToArray()
+                Selected = _selectedCards.Contains(card), Attributes = p.Value.Select(CaptureAiAttribute).ToArray()
             };
         }).ToArray();
         var relationships = new[] { "CustomerOrder", "OrderProduct", "OrderOrderItem", "ProductOrderItem" }.Concat(_dynamicRelationships.Keys)
             .Where(k => !_deletedRelationships.Contains(k) && FindRelationshipLine(k) is { } line && DiagramCanvasSurface.Children.Contains(line) && GetRelationshipInfo(k).HasValue)
-            .Select(k => { var info = GetRelationshipInfo(k)!.Value; return new { Key = k, Source = info.Source, Target = info.Target, Type = info.Type, Cardinality = _relationshipLabels.GetValueOrDefault(k)?.Text, RouteOffset = new { X = _relationshipOffsets.GetValueOrDefault(k).X, Y = _relationshipOffsets.GetValueOrDefault(k).Y } }; }).ToArray();
+            .Select(k => { var info = GetRelationshipInfo(k)!.Value; return new { Key = _modelRelationshipIds.GetValueOrDefault(k, _numericExportIds.GetValueOrDefault(k, k)), Source = ObjectJsonId(info.Source), Target = ObjectJsonId(info.Target), Type = info.Type, Cardinality = _relationshipLabels.GetValueOrDefault(k)?.Text, RouteOffset = new { X = _relationshipOffsets.GetValueOrDefault(k).X, Y = _relationshipOffsets.GetValueOrDefault(k).Y } }; }).ToArray();
         return new { SubjectArea = _subjectAreas.First(a => a.Id == _activeSubjectAreaId).Name, Diagram = _activeDiagram?.Title, Database = ProjectDatabaseBox.Text, DatabaseVersion = ProjectVersionBox.Text, ViewMode = ViewModeBox.Text, LogicalNotation = _logicalNotation, PhysicalNotation = _physicalNotation, RelationshipLineStyle = _relationshipLineStyle, Objects = objects, Relationships = relationships };
     }
 
@@ -81,7 +90,7 @@ public partial class MainWindow
         review["CurrentWorkspaceCapturedAtUtc"] = DateTimeOffset.UtcNow.ToString("O");
         review["CurrentWorkspaceNote"] = "Captured when this viewer opened. This is current local workspace data, not the historical request sent to AI. InputModelSnapshot and AppliedModelSnapshot retain their original capture times.";
         review["CurrentModelSnapshot"] = JsonSerializer.SerializeToNode(CaptureAiModelSnapshot());
-        review["subjectAreas"] = JsonSerializer.SerializeToNode(CaptureSubjectAreas());
+        review["subjectAreas"] = ExportModelJson()["workspace"]!["subjectAreas"]!.DeepClone();
         review["CurrentDiagrams"] = JsonSerializer.SerializeToNode(_diagrams.Select(diagram => new
         {
             Name = diagram.Title,
@@ -94,12 +103,12 @@ public partial class MainWindow
                     double Finite(double value) => double.IsFinite(value) ? value : 0;
                     return new
                     {
-                        Key = key, Name = EntityDisplayName(key),
+                        Key = ObjectJsonId(key), Name = EntityDisplayName(key),
                         Kind = diagram.MaterializedViews.Contains(key) ? "MaterializedView" : diagram.Views.Contains(key) ? "View" : "Entity",
                         Location = new { X = Finite(Canvas.GetLeft(card)), Y = Finite(Canvas.GetTop(card)) },
                         Size = new { Width = Finite(card.ActualWidth), Height = Finite(card.ActualHeight) },
                         Description = _objectDefinitions.GetValueOrDefault(key, ""),
-                        Attributes = diagram.Columns[key].ToArray()
+                        Attributes = diagram.Columns[key].Select(CaptureAiAttribute).ToArray()
                     };
                 }).ToArray()
         }).ToArray());

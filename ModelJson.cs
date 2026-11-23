@@ -27,13 +27,27 @@ public partial class MainWindow
         reserved.UnionWith(_modelObjectIds.Values);
         reserved.UnionWith(_modelAttributeIds.Values);
         reserved.UnionWith(_modelRelationshipIds.Values);
+        reserved.UnionWith(_numericExportIds.Values);
         reserved.UnionWith(_subjectAreas.Select(a => a.Id));
         reserved.UnionWith(_diagrams.Select(d => d.Id));
         id = AllocateId(reserved);
         _modelObjectIds[key] = id;
         return id;
     }
-    private string AttributeJsonId(Guid id) => _modelAttributeIds.GetValueOrDefault(id, id.ToString());
+    private string AttributeJsonId(Guid id)
+    {
+        if (_modelAttributeIds.TryGetValue(id, out var value) && NumericId(value)) return value;
+        var reserved = ReservedIds(_modelJsonSource);
+        reserved.UnionWith(_modelObjectIds.Values);
+        reserved.UnionWith(_modelAttributeIds.Values);
+        reserved.UnionWith(_modelRelationshipIds.Values);
+        reserved.UnionWith(_numericExportIds.Values);
+        reserved.UnionWith(_subjectAreas.Select(a => a.Id));
+        reserved.UnionWith(_diagrams.Select(d => d.Id));
+        return _modelAttributeIds[id] = AllocateId(reserved);
+    }
+
+    private readonly Dictionary<string, string> _numericExportIds = [];
 
     private JsonObject ExportModelJson()
     {
@@ -208,6 +222,7 @@ public partial class MainWindow
         root.Remove("alternateViewModel");
         if (_alternateViewModel is not null && !_switchingRolledView)
             root["alternateViewModel"] = _alternateViewModel.DeepClone();
+        NormalizeNumericIds(root, _numericExportIds);
         return root;
     }
 
