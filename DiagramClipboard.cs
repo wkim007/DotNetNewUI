@@ -80,6 +80,12 @@ public partial class MainWindow
         var paste = new MenuItem { Header = "Paste", InputGestureText = "Ctrl+V", IsEnabled = _clipboardItems.Count > 0 };
         paste.Click += (_, _) => PasteDiagramObject(point);
         menu.Items.Add(paste);
+        if (item is Border { Tag: string key } && _columns.ContainsKey(key))
+        {
+            var metadata = new MenuItem { Header = "Show metadata" };
+            metadata.Click += (_, _) => ShowObjectMetadata(key);
+            menu.Items.Add(metadata);
+        }
         if (item?.ContextMenu?.Items.OfType<MenuItem>().FirstOrDefault(i => Equals(i.Header, "Delete")) is { } original)
         {
             var delete = new MenuItem { Header = "Delete" };
