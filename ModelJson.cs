@@ -161,6 +161,7 @@ public partial class MainWindow
                     obj["physicalName"] = RelationshipPhysicalName(data, EntityDisplayName(source), EntityDisplayName(target));
                     obj["inheritsPhysicalName"] = string.IsNullOrWhiteSpace(data.PhysicalName);
                     obj["description"] = data.Comment;
+                    obj["showName"] = data.ShowName;
                     if (string.IsNullOrWhiteSpace(data.Comment))
                         foreach (var alias in new[] { "definition", "comment" })
                             if (obj.ContainsKey(alias)) obj[alias] = "";

@@ -479,9 +479,9 @@ internal static class Program
             dynamicRelations = Field<Dictionary<string, DynamicRelationship>>("_dynamicRelationships");
             columns = Field<Dictionary<string, System.Collections.ObjectModel.ObservableCollection<ColumnInfo>>>("_columns");
             var branch = dynamicRelations.Single(p => p.Value.IsSubCategory && p.Value.TargetKey == childA);
-            Check(branch.Value.Hit.ContextMenu!.Items.Count == 6, "Logical identified line menu missing.");
+            Check(branch.Value.Hit.ContextMenu!.Items.Count == 7, "Logical identified line menu missing.");
             viewBox.SelectedIndex = 0; Call("UpdateRelationshipLines");
-            Check(branch.Value.Hit.ContextMenu!.Items.Count == 2 && !(bool)Call("RollIdentifiedBranch", branch.Key, rollUpBranch)!, "Physical branch roll is available.");
+            Check(branch.Value.Hit.ContextMenu!.Items.Count == 3 && !(bool)Call("RollIdentifiedBranch", branch.Key, rollUpBranch)!, "Physical branch roll is available.");
             viewBox.SelectedIndex = 1; Call("UpdateRelationshipLines");
             Check((bool)Call("RollIdentifiedBranch", branch.Key, rollUpBranch)!, "Selected branch roll failed.");
             Check(columns.ContainsKey(childB), "Branch roll removed sibling.");
@@ -648,6 +648,30 @@ internal static class Program
         descriptionEditor.Clear();
         relationTip.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.ToolTip.OpenedEvent));
         Check(tipRows[3].Visibility == Visibility.Collapsed, "Empty relationship comment should be hidden.");
+        var showNameCommand = tipRelation.Value.Hit.ContextMenu!.Items.OfType<System.Windows.Controls.MenuItem>().Single(item => item.IsCheckable);
+        Check(!showNameCommand.IsChecked, "Relationship name should be hidden by default.");
+        Field<System.Windows.Controls.ComboBox>("ViewModeBox").SelectedIndex = 1;
+        showNameCommand.IsChecked = true;
+        showNameCommand.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+        var nameCanvas = Field<System.Windows.Controls.Canvas>("DiagramCanvasSurface");
+        var nameLabel = nameCanvas.Children.OfType<System.Windows.Controls.TextBlock>().Single(t => t.Tag?.GetType().Name == "RelationshipNameLabel" && t.Text == "receives");
+        Check(nameLabel.Visibility == Visibility.Visible, "Show Name did not display the relationship name.");
+        var physicalNameEditor = Field<System.Windows.Controls.TextBox>("RelationshipPhysicalNameBox");
+        physicalNameEditor.Text = "FK_receives";
+        physicalNameEditor.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));
+        Field<System.Windows.Controls.ComboBox>("ViewModeBox").SelectedIndex = 0;
+        Call("UpdateRelationshipNames");
+        Check(nameLabel.Text == "FK_receives", "Physical view did not display the physical relationship name.");
+        physicalNameEditor.Text = "FK_receives_updated";
+        physicalNameEditor.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));
+        Check(nameLabel.Text == "FK_receives_updated", "Editing physical relationship name did not refresh the label.");
+        Field<System.Windows.Controls.ComboBox>("ViewModeBox").SelectedIndex = 1;
+        Call("UpdateRelationshipNames");
+        Check(nameLabel.Text == "receives", "Logical view did not restore the logical relationship name.");
+        Check(CurrentModel().ToJsonString().Contains("\"showName\":true"), "Show Name was not exported.");
+        showNameCommand.IsChecked = false;
+        showNameCommand.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+        Check(nameLabel.Visibility == Visibility.Collapsed, "Unchecking Show Name did not hide the relationship name.");
         foreach (var (label, destination) in new[] { ("Go to Parent", tipRelation.Value.SourceKey), ("Go to Child", tipRelation.Value.TargetKey) })
         {
             var command = tipRelation.Value.Hit.ContextMenu!.Items.OfType<System.Windows.Controls.MenuItem>().Single(item => Equals(item.Header, label));

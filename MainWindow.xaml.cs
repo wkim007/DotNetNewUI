@@ -61,11 +61,12 @@ public partial class MainWindow : Window
         InitializeSampleColumnMappings();
         foreach (var hit in DiagramCanvasSurface.Children.OfType<Path>().Where(p => p.IsHitTestVisible && p.Tag is string))
             ConfigureRelationshipToolTip(hit, (string)hit.Tag, new RelationshipText());
-        RelationshipNameBox.TextChanged += (_, _) => { if (RelationshipNameBox.Tag is RelationshipText data) data.Name = RelationshipNameBox.Text; };
+        RelationshipNameBox.TextChanged += (_, _) => { if (RelationshipNameBox.Tag is RelationshipText data) { data.Name = RelationshipNameBox.Text; UpdateRelationshipNames(); } };
         RelationshipPhysicalNameBox.LostFocus += (_, _) =>
         {
             if (RelationshipPhysicalNameBox.Tag is RelationshipText data && RelationshipPhysicalNameBox.Text != RelationshipPhysicalName(data, RelationshipParentBox.Text, RelationshipChildBox.Text))
                 data.PhysicalName = RelationshipPhysicalNameBox.Text;
+            UpdateRelationshipNames();
         };
         RelationshipDescriptionBox.TextChanged += (_, _) => { if (RelationshipDescriptionBox.Tag is RelationshipText data) data.Comment = RelationshipDescriptionBox.Text; };
         RelationshipMoveHandle.PreviewMouseRightButtonDown += (_, e) => OpenRelationshipLineMenu(_selectedRelationshipKey, RelationshipMoveHandle, e);
@@ -1050,6 +1051,7 @@ public partial class MainWindow : Window
         foreach (var (key, relationship) in _dynamicRelationships)
             if (FindCard(relationship.SourceKey) is { } source && FindCard(relationship.TargetKey) is { } target)
                 UpdateRelationship(key, source, target);
+        UpdateRelationshipNames();
     }
 
     private void UpdateRelationship(string key, Border source, Border target)

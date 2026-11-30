@@ -14,11 +14,13 @@ public partial class MainWindow
         public string Name { get; set; } = "";
         public string PhysicalName { get; set; } = "";
         public string Comment { get; set; } = "";
+        public bool ShowName { get; set; }
 
         public static RelationshipText Read(JsonObject relationship) => new()
         {
             PhysicalName = ModelJsonDocument.Flag(relationship, "inheritsPhysicalName") ? "" : ModelJsonDocument.Text(relationship, "physicalName"),
             Name = ModelJsonDocument.Text(relationship, "name"),
+            ShowName = ModelJsonDocument.Flag(relationship, "showName"),
             Comment = new[] { "description", "definition", "comment" }
                 .Select(field => ModelJsonDocument.Text(relationship, field))
                 .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? ""

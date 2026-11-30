@@ -220,10 +220,29 @@ public partial class MainWindow
         if (includeRoll) menu.Items.Add(parent);
         var child = Item("Go to Child");
         menu.Items.Add(child);
+        var showName = Item("Show Name");
+        showName.IsCheckable = true;
+        // This menu uses a text-only template, so provide a visible check indicator.
+        var nameHeader = new System.Windows.Controls.CheckBox { Content = "Show Name", IsHitTestVisible = false, Focusable = false };
+        nameHeader.SetBinding(Control.ForegroundProperty,
+            new System.Windows.Data.Binding(nameof(Control.Foreground)) { Source = showName });
+        nameHeader.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
+            new System.Windows.Data.Binding(nameof(MenuItem.IsChecked)) { Source = showName });
+        showName.Header = nameHeader;
+        menu.Items.Add(showName);
+        showName.Click += (_, _) =>
+        {
+            if (hit.Resources[typeof(RelationshipText)] is not RelationshipText data)
+                hit.Resources[typeof(RelationshipText)] = data = new RelationshipText();
+            data.ShowName = showName.IsChecked;
+            UpdateRelationshipLines();
+            SaveActiveDiagram();
+        };
         parent.Click += (_, _) => NavigateRelationshipEndpoint(key, true);
         child.Click += (_, _) => NavigateRelationshipEndpoint(key, false);
         menu.Opened += (_, _) =>
         {
+            showName.IsChecked = (hit.Resources[typeof(RelationshipText)] as RelationshipText)?.ShowName == true;
             ClearAttributeSelection(); ClearCardSelection(); ClearRelationshipSelection();
             _selectedHitPath = hit; _selectedRelationshipKey = key;
             _selectedRelationship = FindRelationshipLine(key);
