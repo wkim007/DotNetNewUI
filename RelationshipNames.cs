@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Path = System.Windows.Shapes.Path;
 
 namespace ErwinStudioSample;
@@ -14,6 +15,9 @@ public partial class MainWindow
             .Where(t => t.Tag is RelationshipNameLabel).ToList();
         foreach (var label in labels)
             label.Visibility = Visibility.Collapsed;
+        var lines = DiagramCanvasSurface.Children.OfType<Path>()
+            .Where(p => p.Visibility == Visibility.Visible && p.Tag is string key && p == FindRelationshipLine(key))
+            .ToArray();
 
         foreach (var hit in DiagramCanvasSurface.Children.OfType<Path>().ToArray())
         {
@@ -42,8 +46,35 @@ public partial class MainWindow
             label.Background = cardinality.Background;
             label.Visibility = Visibility.Visible;
             label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            Canvas.SetLeft(label, Canvas.GetLeft(cardinality) + cardinality.DesiredSize.Width / 2 - label.DesiredSize.Width / 2);
-            Canvas.SetTop(label, Canvas.GetTop(cardinality) + cardinality.DesiredSize.Height + 8);
+            var preferred = new Point(Canvas.GetLeft(cardinality) + cardinality.DesiredSize.Width / 2 - label.DesiredSize.Width / 2,
+                Canvas.GetTop(cardinality) + cardinality.DesiredSize.Height + 8);
+            var position = FindRelationshipNamePosition(preferred, label.DesiredSize, lines);
+            Canvas.SetLeft(label, position.X);
+            Canvas.SetTop(label, position.Y);
         }
+    }
+
+    private static Point FindRelationshipNamePosition(Point preferred, Size size, Path[] lines)
+    {
+        bool Clear(Point point)
+        {
+            var bounds = new Rect(point, size);
+            bounds.Inflate(6, 6);
+            var area = new RectangleGeometry(bounds);
+            return lines.All(line => line.Data is null || line.Data.StrokeContainsWithDetail(
+                new Pen(Brushes.Black, Math.Max(4, line.StrokeThickness)), area) == IntersectionDetail.Empty);
+        }
+
+        if (Clear(preferred)) return preferred;
+        // Search around the route midpoint, including sideways for vertical segments.
+        for (var distance = 8; distance <= 512; distance += 8)
+            foreach (var offset in new[] { new Vector(0, distance), new Vector(distance, 0),
+                new Vector(-distance, 0), new Vector(0, -distance), new Vector(distance, distance),
+                new Vector(-distance, distance), new Vector(distance, -distance), new Vector(-distance, -distance) })
+            {
+                var candidate = preferred + offset;
+                if (Clear(candidate)) return candidate;
+            }
+        return preferred;
     }
 }

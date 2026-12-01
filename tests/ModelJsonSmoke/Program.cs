@@ -656,6 +656,12 @@ internal static class Program
         var nameCanvas = Field<System.Windows.Controls.Canvas>("DiagramCanvasSurface");
         var nameLabel = nameCanvas.Children.OfType<System.Windows.Controls.TextBlock>().Single(t => t.Tag?.GetType().Name == "RelationshipNameLabel" && t.Text == "receives");
         Check(nameLabel.Visibility == Visibility.Visible, "Show Name did not display the relationship name.");
+        var nameBounds = new Rect(new Point(System.Windows.Controls.Canvas.GetLeft(nameLabel), System.Windows.Controls.Canvas.GetTop(nameLabel)), nameLabel.DesiredSize);
+        nameBounds.Inflate(5, 5);
+        Check(tipRelation.Value.Visible.Data.StrokeContainsWithDetail(
+            new System.Windows.Media.Pen(System.Windows.Media.Brushes.Black, 4),
+            new System.Windows.Media.RectangleGeometry(nameBounds)) == System.Windows.Media.IntersectionDetail.Empty,
+            "Relationship name overlaps the line or lacks clearance.");
         var physicalNameEditor = Field<System.Windows.Controls.TextBox>("RelationshipPhysicalNameBox");
         physicalNameEditor.Text = "FK_receives";
         physicalNameEditor.RaiseEvent(new RoutedEventArgs(UIElement.LostFocusEvent));
@@ -834,6 +840,31 @@ internal static class Program
             (string)Call("ColumnPhysicalName", inheritedColumn)! == "EMP_DOB", "NSM model persistence failed.");
         toggle.IsChecked = false;
         Check((string)Call("ColumnPhysicalName", inheritedColumn)! == "", "Turning off NSM kept applying the glossary.");
+        Call("SaveActiveDiagram");
+        var layoutDiagrams = Field<System.Collections.IList>("_diagrams").Cast<object>().ToArray();
+        var layoutActive = Field<object>("_activeDiagram");
+        System.Windows.Controls.Border[] LayoutCards(object diagram) =>
+            ((IEnumerable<UIElement>)diagram.GetType().GetProperty("Elements")!.GetValue(diagram)!)
+            .OfType<System.Windows.Controls.Border>().Where(c => c.Tag is string && c.Visibility == Visibility.Visible).ToArray();
+        foreach (var diagram in layoutDiagrams)
+            foreach (var card in LayoutCards(diagram))
+            {
+                System.Windows.Controls.Canvas.SetLeft(card, 0);
+                System.Windows.Controls.Canvas.SetTop(card, 0);
+            }
+        Call("AutoLayoutAllDiagrams");
+        Check(ReferenceEquals(layoutActive, Field<object>("_activeDiagram")), "Auto-layout changed the active diagram.");
+        foreach (var diagram in layoutDiagrams)
+        {
+            var bounds = LayoutCards(diagram).Select(c => new Rect(System.Windows.Controls.Canvas.GetLeft(c),
+                System.Windows.Controls.Canvas.GetTop(c), c.Width, c.Height)).ToArray();
+            Check(bounds.All(b => b.X >= 60 && b.Y >= 60), "Auto-layout missed a diagram object.");
+            for (var i = 0; i < bounds.Length; i++)
+                for (var j = i + 1; j < bounds.Length; j++)
+                    Check(!bounds[i].IntersectsWith(bounds[j]), "Auto-layout left overlapping objects.");
+        }
+        Check(layoutDiagrams.Length == Field<System.Collections.IList>("_diagrams").Count, "Auto-layout changed the diagram count.");
+        Console.WriteLine("PASS: all-diagram auto-layout, non-overlapping cards and active diagram preservation.");
         window.Close(); app.Shutdown();
     }
 }
