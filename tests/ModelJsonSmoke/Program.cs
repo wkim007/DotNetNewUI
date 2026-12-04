@@ -865,6 +865,33 @@ internal static class Program
         }
         Check(layoutDiagrams.Length == Field<System.Collections.IList>("_diagrams").Count, "Auto-layout changed the diagram count.");
         Console.WriteLine("PASS: all-diagram auto-layout, non-overlapping cards and active diagram preservation.");
+        var namingParser = typeof(MainWindow).GetMethod("ParseNamingSuggestions", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var namingPreview = typeof(MainWindow).GetMethod("PreviewNamingSuggestions", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var assistantProfile = new NsmProfile { Name = "Assistant test", IsActive = true };
+        assistantProfile.Glossary.Add(new NsmTerm { Words = "Customer", Abbreviation = "CUST", Prime = true });
+        var assistantRows = (List<MainWindow.NamingSuggestion>)namingParser.Invoke(null, [
+            "```json\n[{\"term\":{\"words\":\"Region\",\"abbreviation\":\"REG\",\"prime\":true},\"reason\":\"Unmapped word\"}]\n```", assistantProfile])!;
+        var assistantPreview = (NsmProfile)namingPreview.Invoke(null, [assistantProfile, assistantRows])!;
+        Check(assistantProfile.Glossary.Count == 1 && assistantPreview.Glossary.Count == 2, "AI naming preview mutated the active glossary.");
+        Check(assistantPreview.Glossary[0].Abbreviation == "CUST" && assistantPreview.Glossary[1].Abbreviation == "REG", "AI naming preview lost existing entries.");
+        assistantRows[0].Selected = false;
+        Check(((NsmProfile)namingPreview.Invoke(null, [assistantProfile, assistantRows])!).Glossary.Count == 1, "Unchecked naming suggestion was applied.");
+        var duplicates = (List<MainWindow.NamingSuggestion>)namingParser.Invoke(null, [
+            "[{\"term\":{\"words\":\"CUSTOMER\",\"abbreviation\":\"CLIENT\"}},{\"term\":{\"words\":\"Postal Code\",\"abbreviation\":\"ZIP\"}},{\"term\":{\"words\":\"postal_code\",\"abbreviation\":\"POST\"}}]", assistantProfile])!;
+        Check(duplicates.Count == 1 && duplicates[0].Term.Abbreviation == "ZIP" && assistantProfile.Glossary[0].Abbreviation == "CUST",
+            "Duplicate filtering did not preserve the existing glossary and first new suggestion.");
+        Check((int)duplicates.GetType().GetProperty("SkippedDuplicates")!.GetValue(duplicates)! == 2, "Duplicate count is incorrect.");
+        var onlyDuplicates = (List<MainWindow.NamingSuggestion>)namingParser.Invoke(null, [
+            "[{\"term\":{\"words\":\"Customer\",\"abbreviation\":\"CLIENT\"}}]", assistantProfile])!;
+        Check(onlyDuplicates.Count == 0, "All-duplicate response should produce an empty suggestion list.");
+        foreach (var badResponse in new[] { "not JSON", "[{\"term\":{\"words\":\"Region\"}}]" })
+        {
+            var rejected = false;
+            try { namingParser.Invoke(null, [badResponse, assistantProfile]); }
+            catch (TargetInvocationException) { rejected = true; }
+            Check(rejected && assistantProfile.Glossary.Count == 1, "Invalid AI naming response was accepted or mutated the glossary.");
+        }
+        Console.WriteLine("PASS: AI naming suggestion validation, preview isolation, selection and existing glossary preservation.");
         window.Close(); app.Shutdown();
     }
 }

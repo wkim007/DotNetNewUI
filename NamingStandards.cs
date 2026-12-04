@@ -175,10 +175,11 @@ public partial class MainWindow
         }
         list.SelectionChanged += (_, e) => { if (e.OriginalSource == list) { tabs.DataContext=list.SelectedItem; tabs.IsEnabled=list.SelectedItem != null; Review(); } };
         tabs.SelectionChanged += (_, e) => { if (e.OriginalSource == tabs) Review(); };
-        void Button(Panel bar,string title,Action action)
+        Button Button(Panel bar,string title,Action action)
         {
             var b = new Button {Content=title, Padding=new Thickness(10,4,10,4), Margin=new Thickness(2)};
             b.Click += (_,_) => { try { Commit(); action(); } catch(Exception ex) { status.Text=ex.Message; } }; bar.Children.Add(b);
+            return b;
         }
         void NewStandard()
         {
@@ -205,6 +206,13 @@ public partial class MainWindow
             if(profiles.Any(other=>other!=p && other.Name.Equals(imported.Name,StringComparison.OrdinalIgnoreCase))) imported.Name=p.Name;
             profiles[profiles.IndexOf(p)]=imported; list.SelectedItem=imported; status.Text="Loaded "+imported.Name;
         });
+        var namingAssistant = Button(top,"AI Naming Assistant",() => {
+            var active = Active(); active.Validate();
+            ShowNamingAssistant(dialog, active);
+            list.SelectedItem = active; tabs.DataContext = active; glossary.Items.Refresh();
+        });
+        namingAssistant.SetBinding(UIElement.IsEnabledProperty,
+            new Binding(nameof(UIElement.IsEnabled)) { Source = AiActions, Mode = BindingMode.OneWay });
         Button(bottom,"OK",() => { ValidateStandards(profiles); _standards=profiles.ToList(); RefreshNsm(); dialog.DialogResult=true; });
         Button(bottom,"Cancel",() => dialog.DialogResult=false);
         list.SelectedItem=profiles.FirstOrDefault(p=>p.IsActive) ?? profiles.FirstOrDefault();

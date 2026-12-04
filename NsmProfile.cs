@@ -90,7 +90,7 @@ public sealed class NsmProfile
         }
     }
 
-    private static string Normalize(string input) => string.Join(" ", Regex.Matches(
+    internal static string Normalize(string input) => string.Join(" ", Regex.Matches(
         Regex.Replace(input, @"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " "), @"[\p{L}\p{Nd}]+").Select(m => m.Value));
 
     private List<(string Text, NsmTerm? Term)> GlossaryParts(string input, bool reverse)
