@@ -6,7 +6,20 @@ namespace ErwinStudioSample;
 
 public partial class MainWindow
 {
-    private void AutoLayout_Click(object sender, RoutedEventArgs e) => AutoLayoutAllDiagrams();
+    private string _layoutStyle = "Orthogonal";
+
+    private void AutoLayout_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = (Button)sender,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        foreach (var style in new[] { "Hierarchical", "Orthogonal", "Tree", "Circular", "Symmetric" })
+        {
+            var item = new MenuItem { Header = style, IsCheckable = true, IsChecked = _layoutStyle == style };
+            item.Click += (_, _) => { _layoutStyle = style; AutoLayoutAllDiagrams(); };
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
 
     private void AutoLayoutAllDiagrams()
     {
@@ -31,7 +44,7 @@ public partial class MainWindow
         {
             SwitchDiagram(original);
         }
-        StatusText.Text = $"Auto-layout completed for {_diagrams.Count} diagram(s).";
+        StatusText.Text = $"{_layoutStyle} layout completed for {_diagrams.Count} diagram(s).";
     }
 
     private void ArrangeCurrentDiagram()
@@ -42,12 +55,14 @@ public partial class MainWindow
         if (cards.Count == 0) return;
 
         var neighbors = cards.Keys.ToDictionary(k => k, _ => new HashSet<string>());
+        var children = cards.Keys.ToDictionary(k => k, _ => new HashSet<string>());
         foreach (var path in DiagramCanvasSurface.Children.OfType<Path>())
         {
             if (path.Tag is not string key || path != FindRelationshipLine(key) || _deletedRelationships.Contains(key) ||
                 GetRelationshipInfo(key) is not { } info || !cards.ContainsKey(info.Source) || !cards.ContainsKey(info.Target)) continue;
             neighbors[info.Source].Add(info.Target);
             neighbors[info.Target].Add(info.Source);
+            if (info.Source != info.Target) children[info.Source].Add(info.Target);
             _endpointPositions.Remove(path);
         }
         _relationshipOffsets.Clear();
@@ -69,6 +84,12 @@ public partial class MainWindow
             }
         }
 
+        if (_layoutStyle != "Orthogonal")
+        {
+            ArrangeGraphLayout(ordered, neighbors, children);
+            ResizeDiagramSurfaceToViewport();
+            return;
+        }
         var across = (int)Math.Ceiling(Math.Sqrt(ordered.Count));
         var widths = new double[across];
         var heights = new double[(ordered.Count + across - 1) / across];

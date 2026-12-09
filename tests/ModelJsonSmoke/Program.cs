@@ -852,6 +852,10 @@ internal static class Program
                 System.Windows.Controls.Canvas.SetLeft(card, 0);
                 System.Windows.Controls.Canvas.SetTop(card, 0);
             }
+        Check(Field<string>("_layoutStyle") == "Orthogonal", "Default layout is not Orthogonal.");
+        foreach (var layoutStyle in new[] { "Orthogonal", "Hierarchical", "Tree", "Circular", "Symmetric" })
+        {
+        typeof(MainWindow).GetField("_layoutStyle", Private)!.SetValue(window, layoutStyle);
         Call("AutoLayoutAllDiagrams");
         Check(ReferenceEquals(layoutActive, Field<object>("_activeDiagram")), "Auto-layout changed the active diagram.");
         foreach (var diagram in layoutDiagrams)
@@ -864,6 +868,7 @@ internal static class Program
                     Check(!bounds[i].IntersectsWith(bounds[j]), "Auto-layout left overlapping objects.");
         }
         Check(layoutDiagrams.Length == Field<System.Collections.IList>("_diagrams").Count, "Auto-layout changed the diagram count.");
+        }
         Console.WriteLine("PASS: all-diagram auto-layout, non-overlapping cards and active diagram preservation.");
         var namingParser = typeof(MainWindow).GetMethod("ParseNamingSuggestions", BindingFlags.NonPublic | BindingFlags.Static)!;
         var namingPreview = typeof(MainWindow).GetMethod("PreviewNamingSuggestions", BindingFlags.NonPublic | BindingFlags.Static)!;
