@@ -1219,7 +1219,32 @@ public partial class MainWindow : Window
     }
 
     private void ZoomIn_Click(object sender, RoutedEventArgs e) => SetZoom(Math.Min(160, _zoom + 10));
-    private void ZoomOut_Click(object sender, RoutedEventArgs e) => SetZoom(Math.Max(50, _zoom - 10));
+    private void ZoomOut_Click(object sender, RoutedEventArgs e) => SetZoom(Math.Max(1, _zoom - 10));
+    private void ZoomNormal_Click(object sender, RoutedEventArgs e) => SetZoom(100);
+    private void ZoomFit_Click(object sender, RoutedEventArgs e)
+    {
+        DiagramScrollViewer.UpdateLayout();
+        var bounds = Rect.Empty;
+        foreach (var item in DiagramCanvasSurface.Children.OfType<FrameworkElement>())
+        {
+            if (item.Visibility != Visibility.Visible || IsSharedDiagramElement(item)) continue;
+            if (item is not Path && item is not TextBlock &&
+                item is not Border { Tag: string } && item is not Grid { Tag: "DrawingShape" }) continue;
+            var local = VisualTreeHelper.GetDescendantBounds(item);
+            if (local.IsEmpty) continue;
+            bounds.Union(item.TransformToAncestor(DiagramCanvasSurface).TransformBounds(local));
+        }
+        if (bounds.IsEmpty) { SetZoom(100); return; }
+        var viewportWidth = DiagramScrollViewer.ViewportWidth;
+        var viewportHeight = DiagramScrollViewer.ViewportHeight;
+        if (viewportWidth <= 40 || viewportHeight <= 40) return;
+        var scale = Math.Min((viewportWidth - 40) / Math.Max(1, bounds.Width),
+            (viewportHeight - 40) / Math.Max(1, bounds.Height));
+        SetZoom(Math.Clamp((int)Math.Floor(scale * 100), 1, 100));
+        DiagramScrollViewer.UpdateLayout();
+        DiagramScrollViewer.ScrollToHorizontalOffset(Math.Max(0, (bounds.Left + bounds.Width / 2) * _zoom / 100d - DiagramScrollViewer.ViewportWidth / 2));
+        DiagramScrollViewer.ScrollToVerticalOffset(Math.Max(0, (bounds.Top + bounds.Height / 2) * _zoom / 100d - DiagramScrollViewer.ViewportHeight / 2));
+    }
     private void SetZoom(int value) { _zoom = value; DiagramView.LayoutTransform = new ScaleTransform(_zoom / 100d, _zoom / 100d); ZoomLabel.Text = $"{_zoom}%"; ResizeDiagramSurfaceToViewport(); }
     private void Validate_Click(object sender, RoutedEventArgs e) { StatusText.Text = "Validation complete — no errors or warnings"; MessageBox.Show("Model validation completed successfully.\n\n5 entities checked\n4 relationships checked\n0 issues found", "Validate Model", MessageBoxButton.OK, MessageBoxImage.Information); }
     private void Generate_Click(object sender, RoutedEventArgs e) { const string ddl = "CREATE TABLE sales_order (\n  order_id INT NOT NULL PRIMARY KEY,\n  customer_id INT NOT NULL,\n  order_date DATETIME2 NOT NULL,\n  status VARCHAR(20) NOT NULL\n);"; Clipboard.SetText(ddl); StatusText.Text = "DDL generated and copied to clipboard"; MessageBox.Show(ddl + "\n\nCopied to clipboard.", "Generated SQL Server DDL", MessageBoxButton.OK, MessageBoxImage.Information); }
