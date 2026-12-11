@@ -897,6 +897,19 @@ internal static class Program
             Check(rejected && assistantProfile.Glossary.Count == 1, "Invalid AI naming response was accepted or mutated the glossary.");
         }
         Console.WriteLine("PASS: AI naming suggestion validation, preview isolation, selection and existing glossary preservation.");
+        var connectorRoute = typeof(MainWindow).GetMethod("DrawingConnectorRoute", BindingFlags.NonPublic | BindingFlags.Static)!;
+        foreach (var (start, end, fromNormal, toNormal) in new[] {
+            (new Point(200, 60), new Point(500, 190), new Vector(1, 0), new Vector(-1, 0)),
+            (new Point(100, 120), new Point(420, 300), new Vector(0, 1), new Vector(0, -1)),
+            (new Point(200, 60), new Point(500, 190), new Vector(1, 0), new Vector(0, -1)),
+            (new Point(200, 60), new Point(700, 190), new Vector(1, 0), new Vector(1, 0)) })
+        {
+            var route = (Point[])connectorRoute.Invoke(null, [start, end, fromNormal, toNormal, new Rect(0, 0, 200, 120), new Rect(500, 130, 200, 120)])!;
+            Check(route[0] == start && route[^1] == end && route.Length > 2, "Drawing connector lost its endpoints or bends.");
+            for (var i = 1; i < route.Length; i++)
+                Check(route[i].X == route[i - 1].X || route[i].Y == route[i - 1].Y, "Drawing connector has a diagonal segment.");
+        }
+        Console.WriteLine("PASS: orthogonal drawing connector routes and endpoint preservation.");
         window.Close(); app.Shutdown();
     }
 }

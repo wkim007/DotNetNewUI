@@ -201,7 +201,11 @@ public partial class MainWindow
                 var tangent = horizontal ? new Vector(sign * distance, 0) : new Vector(0, sign * distance);
                 figure.Segments.Add(new BezierSegment(start + startNormal * distance, end + endNormal * distance, end, true));
             }
-            else figure.Segments.Add(new LineSegment(end, true));
+            else
+            {
+                foreach (var point in DrawingConnectorRoute(start, end, startNormal, endNormal, source, target).Skip(1))
+                    figure.Segments.Add(new LineSegment(point, true));
+            }
             if (line == _selectedDrawingConnector)
             {
                 var geometry = new GeometryGroup();
@@ -214,5 +218,34 @@ public partial class MainWindow
             }
             else line.Data = new PathGeometry([figure]);
         }
+    }
+
+    private static Point[] DrawingConnectorRoute(Point start, Point end, Vector startNormal, Vector endNormal, Rect source, Rect target)
+    {
+        var a = start + startNormal * 24;
+        var b = end + endNormal * 24;
+        var points = new List<Point> { start, a };
+        var sourceHorizontal = startNormal.X != 0;
+        var targetHorizontal = endNormal.X != 0;
+        if (sourceHorizontal && targetHorizontal)
+        {
+            var x = (a.X + b.X) / 2;
+            if (startNormal.X == endNormal.X)
+                x = startNormal.X > 0 ? Math.Max(source.Right, target.Right) + 24 : Math.Min(source.Left, target.Left) - 24;
+            points.Add(new Point(x, a.Y));
+            points.Add(new Point(x, b.Y));
+        }
+        else if (!sourceHorizontal && !targetHorizontal)
+        {
+            var y = (a.Y + b.Y) / 2;
+            if (startNormal.Y == endNormal.Y)
+                y = startNormal.Y > 0 ? Math.Max(source.Bottom, target.Bottom) + 24 : Math.Min(source.Top, target.Top) - 24;
+            points.Add(new Point(a.X, y));
+            points.Add(new Point(b.X, y));
+        }
+        else points.Add(sourceHorizontal ? new Point(b.X, a.Y) : new Point(a.X, b.Y));
+        points.Add(b);
+        points.Add(end);
+        return points.Where((p, i) => i == 0 || p != points[i - 1]).ToArray();
     }
 }
