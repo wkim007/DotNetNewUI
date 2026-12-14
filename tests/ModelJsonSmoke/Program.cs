@@ -910,6 +910,20 @@ internal static class Program
                 Check(route[i].X == route[i - 1].X || route[i].Y == route[i - 1].Y, "Drawing connector has a diagonal segment.");
         }
         Console.WriteLine("PASS: orthogonal drawing connector routes and endpoint preservation.");
+        var overviewToggle = Field<System.Windows.Controls.CheckBox>("ShowOverviewToggle");
+        var overviewPanel = Field<System.Windows.Controls.Border>("OverviewPanel");
+        Check(overviewToggle.IsChecked == true && overviewPanel.Visibility == Visibility.Visible, "Overview should be visible by default.");
+        overviewToggle.IsChecked = false;
+        Check(overviewPanel.Visibility == Visibility.Collapsed, "Overview toggle did not hide the panel.");
+        overviewToggle.IsChecked = true;
+        Check(overviewPanel.Visibility == Visibility.Visible, "Overview toggle did not restore the panel.");
+        var overlay = Field<System.Windows.Controls.Canvas>("OverviewOverlay");
+        overlay.Measure(new Size(800, 600)); overlay.Arrange(new Rect(0, 0, 800, 600));
+        Call("PositionOverview");
+        var overviewX = System.Windows.Controls.Canvas.GetLeft(overviewPanel);
+        Call("OverviewHeader_DragDelta", overviewPanel, new System.Windows.Controls.Primitives.DragDeltaEventArgs(-50, -40));
+        Check(System.Windows.Controls.Canvas.GetLeft(overviewPanel) == overviewX - 50, "Overview header drag did not move the panel.");
+        Console.WriteLine("PASS: overview default visibility, toggle and repositioning.");
         window.Close(); app.Shutdown();
     }
 }

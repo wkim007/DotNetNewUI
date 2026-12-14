@@ -87,6 +87,7 @@ public partial class MainWindow : Window
         PreviewKeyDown += DiagramRelationship_KeyDown;
         InitializeDrawingPalette();
         InitializeDiagramClipboard();
+        InitializeOverview();
         UpdateDiagramTools();
         DiagramCanvasSurface.LayoutUpdated += (_, _) =>
         {

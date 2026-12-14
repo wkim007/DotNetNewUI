@@ -221,6 +221,7 @@
                             <Button Style="{StaticResource ProjectSettingsButton}" Content="Theme Settings" Click="ThemeSettings_Click"/>
                             <CheckBox x:Name="ObjectTooltipsToggle" Content="Tun On Tooltip" IsChecked="True" Checked="ObjectTooltipsToggle_Changed" Unchecked="ObjectTooltipsToggle_Changed" Foreground="#DCE7F5" Margin="0,14,0,2" VerticalContentAlignment="Center"/>
                             <CheckBox x:Name="UseNsmToggle" Content="Use NSM" Checked="NsmChanged" Unchecked="NsmChanged" Foreground="#DCE7F5" Margin="0,6,0,2"/>
+                            <CheckBox x:Name="ShowOverviewToggle" Content="Show Overview Window" IsChecked="True" Checked="OverviewVisibilityChanged" Unchecked="OverviewVisibilityChanged" Foreground="#DCE7F5" Margin="0,6,0,2"/>
                             <Button Content="Layout ▾" Click="AutoLayout_Click" ToolTip="Choose a layout for all diagrams" Style="{StaticResource ProjectSettingsButton}" Margin="0,6,0,2"/>
                             <Button Content="NSM" Click="Nsm_Click" ToolTip="Naming Standards" Style="{StaticResource ProjectSettingsButton}" Margin="0,6,0,2"/>
                             <Button Click="NameCompliance_Click" IsEnabled="{Binding IsChecked, ElementName=UseNsmToggle}" Style="{StaticResource ProjectSettingsButton}" Margin="0,4,0,2">
@@ -311,6 +312,18 @@
                     </Grid>
                 </ScrollViewer>
             </Grid>
+            <Canvas x:Name="OverviewOverlay" Grid.Column="2" Margin="0,36,0,0" Panel.ZIndex="50" ClipToBounds="True" SizeChanged="OverviewOverlay_SizeChanged">
+                <Border x:Name="OverviewPanel" Width="250" Height="180" Background="#142230" BorderBrush="#60788C" BorderThickness="1" CornerRadius="5">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="28"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <primitives:Thumb Cursor="SizeAll" DragDelta="OverviewHeader_DragDelta" ToolTip="Drag to move overview">
+                            <primitives:Thumb.Template><ControlTemplate TargetType="primitives:Thumb"><Border Background="#304860" Padding="8,4"><TextBlock Text="Overview" Foreground="#EDF4FC"/></Border></ControlTemplate></primitives:Thumb.Template>
+                        </primitives:Thumb>
+                        <Button Content="×" Click="OverviewClose_Click" HorizontalAlignment="Right" VerticalAlignment="Center" Width="24" Height="24" Margin="0,0,3,0" Padding="0" Background="Transparent" Foreground="#EDF4FC" BorderThickness="0" FontSize="18" ToolTip="Close overview" AutomationProperties.Name="Close overview"/>
+                        <Border x:Name="OverviewMapHost" Grid.Row="1" Margin="5" ClipToBounds="True"/>
+                    </Grid>
+                </Border>
+            </Canvas>
             <GridSplitter Grid.Column="3" Width="5" HorizontalAlignment="Stretch" Background="#EDF1F4"/>
 
             <!-- Properties -->
