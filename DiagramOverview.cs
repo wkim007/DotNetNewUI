@@ -56,6 +56,18 @@ public partial class MainWindow
         PositionOverview(); e.Handled = true;
     }
 
+    private void OverviewResize_DragDelta(object sender, DragDeltaEventArgs e)
+    {
+        _overviewMoved = true;
+        OverviewPanel.Width = Math.Clamp(OverviewPanel.Width + e.HorizontalChange, 160,
+            Math.Max(160, OverviewOverlay.ActualWidth - 24));
+        OverviewPanel.Height = Math.Clamp(OverviewPanel.Height + e.VerticalChange, 120,
+            Math.Max(120, OverviewOverlay.ActualHeight - 24));
+        PositionOverview();
+        _overviewMap?.InvalidateVisual();
+        e.Handled = true;
+    }
+
     private sealed class OverviewMap(MainWindow owner) : FrameworkElement
     {
         private double _scale = 1;

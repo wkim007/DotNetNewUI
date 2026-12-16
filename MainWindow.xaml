@@ -321,6 +321,7 @@
                         </primitives:Thumb>
                         <Button Content="×" Click="OverviewClose_Click" HorizontalAlignment="Right" VerticalAlignment="Center" Width="24" Height="24" Margin="0,0,3,0" Padding="0" Background="Transparent" Foreground="#EDF4FC" BorderThickness="0" FontSize="18" ToolTip="Close overview" AutomationProperties.Name="Close overview"/>
                         <Border x:Name="OverviewMapHost" Grid.Row="1" Margin="5" ClipToBounds="True"/>
+                        <primitives:Thumb Grid.Row="1" Style="{StaticResource CardResizeThumb}" DragDelta="OverviewResize_DragDelta" ToolTip="Drag to resize overview" AutomationProperties.Name="Resize overview"/>
                     </Grid>
                 </Border>
             </Canvas>
