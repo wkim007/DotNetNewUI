@@ -319,7 +319,11 @@
                         <primitives:Thumb Cursor="SizeAll" DragDelta="OverviewHeader_DragDelta" ToolTip="Drag to move overview">
                             <primitives:Thumb.Template><ControlTemplate TargetType="primitives:Thumb"><Border Background="#304860" Padding="8,4"><TextBlock Text="Overview" Foreground="#EDF4FC"/></Border></ControlTemplate></primitives:Thumb.Template>
                         </primitives:Thumb>
-                        <Button Content="×" Click="OverviewClose_Click" HorizontalAlignment="Right" VerticalAlignment="Center" Width="24" Height="24" Margin="0,0,3,0" Padding="0" Background="Transparent" Foreground="#EDF4FC" BorderThickness="0" FontSize="18" ToolTip="Close overview" AutomationProperties.Name="Close overview"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,3,0">
+                            <Button Content="−" Click="ZoomOut_Click" Width="24" Height="24" Margin="0" Padding="0" Background="Transparent" Foreground="#EDF4FC" BorderThickness="0" FontSize="18" ToolTip="Zoom out" AutomationProperties.Name="Overview zoom out"/>
+                            <Button Content="+" Click="ZoomIn_Click" Width="24" Height="24" Margin="0" Padding="0" Background="Transparent" Foreground="#EDF4FC" BorderThickness="0" FontSize="18" ToolTip="Zoom in" AutomationProperties.Name="Overview zoom in"/>
+                            <Button Content="×" Click="OverviewClose_Click" Width="24" Height="24" Margin="0" Padding="0" Background="Transparent" Foreground="#EDF4FC" BorderThickness="0" FontSize="18" ToolTip="Close overview" AutomationProperties.Name="Close overview"/>
+                        </StackPanel>
                         <Border x:Name="OverviewMapHost" Grid.Row="1" Margin="5" ClipToBounds="True"/>
                         <primitives:Thumb Grid.Row="1" Style="{StaticResource CardResizeThumb}" DragDelta="OverviewResize_DragDelta" ToolTip="Drag to resize overview" AutomationProperties.Name="Resize overview"/>
                     </Grid>
