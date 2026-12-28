@@ -9,6 +9,16 @@ public partial class MainWindow
 {
     private sealed record RelationshipNameLabel(Path Hit);
 
+    private static void PositionSubCategoryCardinality(Path hit, TextBlock label, Point point)
+    {
+        label.Text = "1:1";
+        label.Visibility = (hit.Resources[typeof(RelationshipText)] as RelationshipText)?.ShowCardinality == true
+            ? Visibility.Visible : Visibility.Hidden;
+        label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Canvas.SetLeft(label, point.X - label.DesiredSize.Width / 2);
+        Canvas.SetTop(label, point.Y - 25);
+    }
+
     private void UpdateRelationshipNames()
     {
         var labels = DiagramCanvasSurface.Children.OfType<TextBlock>()

@@ -479,9 +479,9 @@ internal static class Program
             dynamicRelations = Field<Dictionary<string, DynamicRelationship>>("_dynamicRelationships");
             columns = Field<Dictionary<string, System.Collections.ObjectModel.ObservableCollection<ColumnInfo>>>("_columns");
             var branch = dynamicRelations.Single(p => p.Value.IsSubCategory && p.Value.TargetKey == childA);
-            Check(branch.Value.Hit.ContextMenu!.Items.Count == 7, "Logical identified line menu missing.");
+            Check(branch.Value.Hit.ContextMenu!.Items.Count == 8, "Logical identified line menu missing.");
             viewBox.SelectedIndex = 0; Call("UpdateRelationshipLines");
-            Check(branch.Value.Hit.ContextMenu!.Items.Count == 3 && !(bool)Call("RollIdentifiedBranch", branch.Key, rollUpBranch)!, "Physical branch roll is available.");
+            Check(branch.Value.Hit.ContextMenu!.Items.Count == 4 && !(bool)Call("RollIdentifiedBranch", branch.Key, rollUpBranch)!, "Physical branch roll is available.");
             viewBox.SelectedIndex = 1; Call("UpdateRelationshipLines");
             Check((bool)Call("RollIdentifiedBranch", branch.Key, rollUpBranch)!, "Selected branch roll failed.");
             Check(columns.ContainsKey(childB), "Branch roll removed sibling.");
@@ -648,7 +648,18 @@ internal static class Program
         descriptionEditor.Clear();
         relationTip.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.ToolTip.OpenedEvent));
         Check(tipRows[3].Visibility == Visibility.Collapsed, "Empty relationship comment should be hidden.");
-        var showNameCommand = tipRelation.Value.Hit.ContextMenu!.Items.OfType<System.Windows.Controls.MenuItem>().Single(item => item.IsCheckable);
+        var showNameCommand = tipRelation.Value.Hit.ContextMenu!.Items.OfType<System.Windows.Controls.MenuItem>().Single(item => item.Header is System.Windows.Controls.CheckBox box && Equals(box.Content, "Show Name"));
+        var showCardinalityCommand = tipRelation.Value.Hit.ContextMenu!.Items.OfType<System.Windows.Controls.MenuItem>().Single(item => item.Header is System.Windows.Controls.CheckBox box && Equals(box.Content, "Show Cardinality"));
+        var cardinalityText = Field<Dictionary<string, System.Windows.Controls.TextBlock>>("_relationshipLabels")[tipRelation.Key];
+        Call("UpdateRelationshipLines");
+        Check(!showCardinalityCommand.IsChecked && cardinalityText.Visibility != Visibility.Visible, "Cardinality must be hidden by default.");
+        var savedCardinality = cardinalityText.Text;
+        showCardinalityCommand.IsChecked = true;
+        showCardinalityCommand.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+        Check(cardinalityText.Visibility == Visibility.Visible && CurrentModel().ToJsonString().Contains("\"showCardinality\":true"), "Cardinality was not displayed or exported.");
+        showCardinalityCommand.IsChecked = false;
+        showCardinalityCommand.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+        Check(cardinalityText.Visibility != Visibility.Visible && cardinalityText.Text == savedCardinality, "Hiding cardinality changed its value.");
         Check(!showNameCommand.IsChecked, "Relationship name should be hidden by default.");
         Field<System.Windows.Controls.ComboBox>("ViewModeBox").SelectedIndex = 1;
         showNameCommand.IsChecked = true;
@@ -778,7 +789,7 @@ internal static class Program
             var expected = mode == 1 ? Visibility.Collapsed : Visibility.Visible;
             Check(plainView.Visibility == expected && materializedView.Visibility == expected &&
                 viewLink.Visible.Visibility == expected && viewLink.Hit.Visibility == expected &&
-                Field<Dictionary<string, System.Windows.Controls.TextBlock>>("_relationshipLabels")[viewLinkKey].Visibility == expected,
+                Field<Dictionary<string, System.Windows.Controls.TextBlock>>("_relationshipLabels")[viewLinkKey].Visibility == (mode == 1 ? Visibility.Collapsed : Visibility.Hidden),
                 "Views and their connections must appear only in Physical View.");
             Check(sourceCard.Visibility == Visibility.Visible, "Switching modes hid a table.");
         }

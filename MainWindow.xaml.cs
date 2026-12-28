@@ -1074,7 +1074,8 @@ public partial class MainWindow : Window
         }
         visible.Visibility = Visibility.Visible;
         hit.Visibility = Visibility.Visible;
-        cardinalityLabel.Visibility = Visibility.Visible;
+        cardinalityLabel.Visibility = (hit.Resources[typeof(RelationshipText)] as RelationshipText)?.ShowCardinality == true
+            ? Visibility.Visible : Visibility.Hidden;
         if (_dynamicRelationships.TryGetValue(key, out var subcategory) && subcategory.IsSubCategory)
         {
             UpdateSubCategoryRelationship(key, source, target, visible, hit, cardinalityLabel);

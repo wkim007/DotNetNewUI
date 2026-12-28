@@ -94,7 +94,7 @@ public partial class MainWindow
             line.StrokeDashArray = null;
             line.Data = new PathGeometry([physicalFigure]);
             hit.Data = line.Data.Clone();
-            label.Visibility = Visibility.Collapsed;
+            PositionSubCategoryCardinality(hit, label, new Point((points[2].X + points[3].X) / 2, (points[2].Y + points[3].Y) / 2));
             UpdateNotationEndpoints(key, line, points.ToList(), "1:1");
             var physicalMarker = _notationEndpoints[key].Marker;
             if (_selectedSubCategoryMarker == physicalMarker) ClearRelationshipSelection();
@@ -152,7 +152,7 @@ public partial class MainWindow
         line.Data = new PathGeometry([Figure(stem), Figure(branch)]);
         hit.Data = line.Data.Clone();
         label.Text = "1:1";
-        label.Visibility = Visibility.Collapsed;
+        PositionSubCategoryCardinality(hit, label, branch[2]);
         UpdateNotationEndpoints(key, line, [start, startStub, endStub, end], "1:1");
         var marker = _notationEndpoints[key].Marker;
         ConfigureSubCategoryMarker(marker, relation.SourceKey);
@@ -239,10 +239,26 @@ public partial class MainWindow
             SaveActiveDiagram();
         };
         parent.Click += (_, _) => NavigateRelationshipEndpoint(key, true);
+        var showCardinality = Item("Show Cardinality");
+        showCardinality.IsCheckable = true;
+        var cardinalityHeader = new CheckBox { Content = "Show Cardinality", IsHitTestVisible = false, Focusable = false };
+        cardinalityHeader.SetBinding(Control.ForegroundProperty, new System.Windows.Data.Binding(nameof(Control.Foreground)) { Source = showCardinality });
+        cardinalityHeader.SetBinding(CheckBox.IsCheckedProperty, new System.Windows.Data.Binding(nameof(MenuItem.IsChecked)) { Source = showCardinality });
+        showCardinality.Header = cardinalityHeader;
+        menu.Items.Add(showCardinality);
+        showCardinality.Click += (_, _) =>
+        {
+            if (hit.Resources[typeof(RelationshipText)] is not RelationshipText data)
+                hit.Resources[typeof(RelationshipText)] = data = new RelationshipText();
+            data.ShowCardinality = showCardinality.IsChecked;
+            UpdateRelationshipLines();
+            SaveActiveDiagram();
+        };
         child.Click += (_, _) => NavigateRelationshipEndpoint(key, false);
         menu.Opened += (_, _) =>
         {
             showName.IsChecked = (hit.Resources[typeof(RelationshipText)] as RelationshipText)?.ShowName == true;
+            showCardinality.IsChecked = (hit.Resources[typeof(RelationshipText)] as RelationshipText)?.ShowCardinality == true;
             ClearAttributeSelection(); ClearCardSelection(); ClearRelationshipSelection();
             _selectedHitPath = hit; _selectedRelationshipKey = key;
             _selectedRelationship = FindRelationshipLine(key);

@@ -162,6 +162,7 @@ public partial class MainWindow
                     obj["inheritsPhysicalName"] = string.IsNullOrWhiteSpace(data.PhysicalName);
                     obj["description"] = data.Comment;
                     obj["showName"] = data.ShowName;
+                    obj["showCardinality"] = data.ShowCardinality;
                     if (string.IsNullOrWhiteSpace(data.Comment))
                         foreach (var alias in new[] { "definition", "comment" })
                             if (obj.ContainsKey(alias)) obj[alias] = "";
