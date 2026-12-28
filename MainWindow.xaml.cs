@@ -240,6 +240,8 @@ public partial class MainWindow : Window
             _physicalNotation = "IDEF1x";
             _relationshipLineStyle = "line";
             _migratedHighlights = false;
+            SetModelRelationshipDisplay(true, false);
+            SetModelRelationshipDisplay(false, false);
             _migratedHighlightColor = "#C00000";
             _migratedHighlightBold = true;
             var options = settings.Children.OfType<ComboBox>().ToArray();
@@ -1074,7 +1076,7 @@ public partial class MainWindow : Window
         }
         visible.Visibility = Visibility.Visible;
         hit.Visibility = Visibility.Visible;
-        cardinalityLabel.Visibility = (hit.Resources[typeof(RelationshipText)] as RelationshipText)?.ShowCardinality == true
+        cardinalityLabel.Visibility = _modelShowRelationshipCardinality || (hit.Resources[typeof(RelationshipText)] as RelationshipText)?.ShowCardinality == true
             ? Visibility.Visible : Visibility.Hidden;
         if (_dynamicRelationships.TryGetValue(key, out var subcategory) && subcategory.IsSubCategory)
         {

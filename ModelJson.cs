@@ -61,6 +61,8 @@ public partial class MainWindow
         ExportDatabase(meta);
         meta["viewMode"] = ViewModeBox.SelectedIndex == 1 ? "logical" : "physical";
         meta["migratedColumnHighlights"] = _migratedHighlights;
+        meta["showRelationshipNames"] = _modelShowRelationshipNames;
+        meta["showRelationshipCardinality"] = _modelShowRelationshipCardinality;
         meta["migratedColumnColor"] = _migratedHighlightColor;
         meta["migratedColumnBold"] = _migratedHighlightBold;
         meta["activeSubjectAreaId"] = _activeSubjectAreaId;

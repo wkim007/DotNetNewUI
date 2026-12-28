@@ -257,8 +257,10 @@ public partial class MainWindow
         child.Click += (_, _) => NavigateRelationshipEndpoint(key, false);
         menu.Opened += (_, _) =>
         {
-            showName.IsChecked = (hit.Resources[typeof(RelationshipText)] as RelationshipText)?.ShowName == true;
-            showCardinality.IsChecked = (hit.Resources[typeof(RelationshipText)] as RelationshipText)?.ShowCardinality == true;
+            showName.IsChecked = _modelShowRelationshipNames || (hit.Resources[typeof(RelationshipText)] as RelationshipText)?.ShowName == true;
+            showCardinality.IsChecked = _modelShowRelationshipCardinality || (hit.Resources[typeof(RelationshipText)] as RelationshipText)?.ShowCardinality == true;
+            showName.IsEnabled = !_modelShowRelationshipNames;
+            showCardinality.IsEnabled = !_modelShowRelationshipCardinality;
             ClearAttributeSelection(); ClearCardSelection(); ClearRelationshipSelection();
             _selectedHitPath = hit; _selectedRelationshipKey = key;
             _selectedRelationship = FindRelationshipLine(key);

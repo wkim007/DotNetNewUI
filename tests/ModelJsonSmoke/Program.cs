@@ -935,6 +935,16 @@ internal static class Program
         Call("OverviewHeader_DragDelta", overviewPanel, new System.Windows.Controls.Primitives.DragDeltaEventArgs(-50, -40));
         Check(System.Windows.Controls.Canvas.GetLeft(overviewPanel) == overviewX - 50, "Overview header drag did not move the panel.");
         Console.WriteLine("PASS: overview default visibility, toggle and repositioning.");
+        Call("SetModelRelationshipDisplay", true, true);
+        Call("SetModelRelationshipDisplay", false, true);
+        var displayModel = CurrentModel();
+        Check(displayModel["meta"]!["showRelationshipNames"]!.GetValue<bool>() && displayModel["meta"]!["showRelationshipCardinality"]!.GetValue<bool>(), "Model relationship display settings were not saved.");
+        Call("ImportModelJson", Parse(displayModel.ToJsonString()));
+        Check(Field<bool>("_modelShowRelationshipNames") && Field<bool>("_modelShowRelationshipCardinality"), "Model relationship display settings were not restored.");
+        Call("SetModelRelationshipDisplay", true, false);
+        Call("SetModelRelationshipDisplay", false, false);
+        Check(Field<Dictionary<string, System.Windows.Controls.TextBlock>>("_relationshipLabels").Values.All(l => l.Visibility != Visibility.Visible), "Model setting did not hide cardinality labels.");
+        Console.WriteLine("PASS: model-wide relationship display settings and persistence.");
         window.Close(); app.Shutdown();
     }
 }

@@ -8,11 +8,35 @@ namespace ErwinStudioSample;
 public partial class MainWindow
 {
     private sealed record RelationshipNameLabel(Path Hit);
+    private bool _modelShowRelationshipNames;
+    private bool _modelShowRelationshipCardinality;
 
-    private static void PositionSubCategoryCardinality(Path hit, TextBlock label, Point point)
+    private void SetModelRelationshipDisplay(bool names, bool show)
+    {
+        if (names) _modelShowRelationshipNames = show;
+        else _modelShowRelationshipCardinality = show;
+        var property = names ? "showName" : "showCardinality";
+        var setting = names ? "showRelationshipNames" : "showRelationshipCardinality";
+        SaveActiveDiagram();
+        foreach (var hit in _diagrams.SelectMany(d => d.Elements).OfType<Path>())
+            if (hit.Resources[typeof(RelationshipText)] is RelationshipText data)
+            {
+                if (names) data.ShowName = show;
+                else data.ShowCardinality = show;
+            }
+        foreach (var model in new[] { _modelJsonSource, _alternateViewModel })
+        {
+            if (model?["meta"] is System.Text.Json.Nodes.JsonObject meta) meta[setting] = show;
+            foreach (var relation in ModelJsonDocument.Items(model?["workspace"]?["relationships"])) relation[property] = show;
+        }
+        UpdateRelationshipLines();
+        SaveActiveDiagram();
+    }
+
+    private void PositionSubCategoryCardinality(Path hit, TextBlock label, Point point)
     {
         label.Text = "1:1";
-        label.Visibility = (hit.Resources[typeof(RelationshipText)] as RelationshipText)?.ShowCardinality == true
+        label.Visibility = _modelShowRelationshipCardinality || (hit.Resources[typeof(RelationshipText)] as RelationshipText)?.ShowCardinality == true
             ? Visibility.Visible : Visibility.Hidden;
         label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         Canvas.SetLeft(label, point.X - label.DesiredSize.Width / 2);
@@ -32,7 +56,7 @@ public partial class MainWindow
         foreach (var hit in DiagramCanvasSurface.Children.OfType<Path>().ToArray())
         {
             if (hit.Visibility != Visibility.Visible || hit.Tag is not string key ||
-                hit.Resources[typeof(RelationshipText)] is not RelationshipText { ShowName: true } data ||
+                hit.Resources[typeof(RelationshipText)] is not RelationshipText data || (!data.ShowName && !_modelShowRelationshipNames) ||
                 !_relationshipLabels.TryGetValue(key, out var cardinality) ||
                 GetRelationshipInfo(key) is not { } info) continue;
 

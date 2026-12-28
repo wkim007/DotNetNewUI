@@ -142,6 +142,8 @@ public partial class MainWindow
         {
             _modelJsonSource = root.DeepClone() as JsonObject;
             _migratedHighlights = Flag(root["meta"], "migratedColumnHighlights");
+            _modelShowRelationshipNames = Flag(root["meta"], "showRelationshipNames");
+            _modelShowRelationshipCardinality = Flag(root["meta"], "showRelationshipCardinality");
             _migratedHighlightBold = Flag(root["meta"], "migratedColumnBold", true);
             _migratedHighlightColor = Text(root["meta"], "migratedColumnColor", "#C00000");
             RestoreMap(_entityDisplayNames, names); RestoreMap(_objectDefinitions, definitions); RestoreMap(_objectPhysicalNames, physicalNames);

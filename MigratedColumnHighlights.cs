@@ -41,7 +41,13 @@ public partial class MainWindow
         panel.Children.Add(enabled);
         panel.Children.Add(new TextBlock { Text = "Color", Foreground = ThemeInk, Margin = new Thickness(0, 0, 0, 8) });
         panel.Children.Add(color); panel.Children.Add(bold);
-        return panel;
+        panel.Children.Add(new TextBlock { Text = "Relationship", Foreground = ThemeInk, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 24, 0, 12) });
+        var names = new CheckBox { Content = "Show Name", Foreground = ThemeInk, IsChecked = _modelShowRelationshipNames, Margin = new Thickness(0, 0, 0, 10) };
+        var cardinalities = new CheckBox { Content = "Show Cardinality", Foreground = ThemeInk, IsChecked = _modelShowRelationshipCardinality };
+        names.Click += (_, _) => SetModelRelationshipDisplay(true, names.IsChecked == true);
+        cardinalities.Click += (_, _) => SetModelRelationshipDisplay(false, cardinalities.IsChecked == true);
+        panel.Children.Add(names); panel.Children.Add(cardinalities);
+        return new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     }
 
     private void ApplyMigratedColumnHighlights()
